@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Erzeugung eines Wellenpakets</title>
+<meta name="claude:search" content="Interaktive Physik- und Musiksimulation zur Zeit-Frequenz-Unschärfe. Ein kurzer Ton besteht aus vielen Sinustönen, ein unendlich langer nur aus einem. Zeigt Summe, Einzelschwingungen und Spektrum, mit Hörbeispielen für kurze tiefe und hohe Töne.">
+<style>
+:root{--bg:#f1f4f5;--fg:#13232b;--mute:#58696f;--card:#fff;--line:#d2dadd;--a:#0b6e8a;--b:#d9480f;--g:#a9b5ba;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10191d;--fg:#e6eef1;--mute:#93a5ac;--card:#18242a;--line:#2b3b43;--a:#4cc0e0;--b:#ff8a4d;--g:#4a5c64;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10191d;--fg:#e6eef1;--mute:#93a5ac;--card:#18242a;--line:#2b3b43;--a:#4cc0e0;--b:#ff8a4d;--g:#4a5c64;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Georgia,"Times New Roman",serif}
+main{max-width:1100px;margin:0 auto;padding:10px 12px;min-height:100dvh;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+h1{font:700 1.25rem/1.2 system-ui,sans-serif;margin:0}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+button{font:600 .8rem system-ui,sans-serif;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--a)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+button.play{background:var(--b);border-color:var(--b);color:#fff}
+button.ex{border-color:var(--a);color:var(--a)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;min-width:0}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+h2{font:700 .9rem system-ui,sans-serif;margin:0}
+.key{display:flex;gap:14px;font:.75rem system-ui,sans-serif;color:var(--mute)}
+.key i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;margin:4px 0 2px}
+label{display:flex;justify-content:space-between;font:600 .78rem system-ui,sans-serif}
+label output{color:var(--a);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:2px 0;accent-color:var(--a)}
+.chips{display:flex;gap:4px}
+.chips button{padding:1px 6px;font-size:.72rem}
+.seg{display:flex;align-items:center;gap:8px;font:.75rem system-ui,sans-serif;color:var(--mute)}
+.grp{display:inline-flex;border:1.5px solid var(--a);border-radius:7px;overflow:hidden}
+.grp button{border:0;border-radius:0;padding:3px 14px;font-size:.78rem;color:var(--a);background:transparent}
+.grp button+button{border-left:1.5px solid var(--a)}
+.grp button[aria-pressed="true"]{background:var(--a);color:var(--card)}
+.grp button[aria-pressed="false"]:hover{background:color-mix(in srgb,var(--a) 15%,transparent)}
+.cv{position:relative;flex:1;min-height:90px}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#p1{flex:1.2 1 0}#p2{flex:1.4 1 0}#p3{flex:1 1 0}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <h1>Erzeugung eines Wellenpakets</h1>
+  <div class="btns">
+    <button class="play" id="play">Ton anhören</button>
+    <button class="ex" id="exLow">Hörbeispiel tief (110 Hz)</button>
+    <button class="ex" id="exHigh">Hörbeispiel hoch (880 Hz)</button>
+    <button id="themeBtn">Light-Mode</button>
+  </div>
+</div>
+
+<section class="panel" id="p1">
+  <div class="hd"><h2>Summe</h2><div class="key"><span><i style="background:var(--g)"></i>gewünschter Ton</span><span><i style="background:var(--b)"></i>Summe der Einzeltöne</span></div></div>
+  <div class="controls">
+    <div><label for="sig">Tondauer <output id="o_sig"></output></label><input id="sig" type="range" min="0" max="100" step="1" value="21"></div>
+    <div><label for="f0">Tonhöhe <output id="o_f0"></output></label><input id="f0" type="range" min="40" max="880" step="1" value="220">
+      <div class="chips"><button data-f="55">55</button><button data-f="110">110</button><button data-f="220">220</button><button data-f="440">440</button></div></div>
+    <div><label for="m">Verwendete Einzeltöne <output id="o_m"></output></label><input id="m" type="range" min="0" max="40" step="1" value="40"></div>
+  </div>
+  <div class="cv"><canvas id="ct"></canvas></div>
+</section>
+
+<section class="panel" id="p2">
+  <div class="hd"><h2>Einzelschwingungen</h2></div>
+  <div class="cv"><canvas id="cc"></canvas></div>
+</section>
+
+<section class="panel" id="p3">
+  <div class="hd"><h2>Spektrum</h2><div class="seg"><span>x-Achse:</span><span class="grp" role="group" aria-label="x-Achse"><button id="scHz" aria-pressed="false">Hertz</button><button id="scSt" aria-pressed="true">Halbtöne</button></span></div><div class="key"><span><i style="background:var(--a)"></i>verwendet</span><span><i style="background:var(--g)"></i>weggelassen</span></div></div>
+  <div class="cv"><canvas id="cs"></canvas></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const R=100,K=40,TW=0.1,TAU=2*Math.PI;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DF=2.5,SR=8,dfA=s=>Math.min(DF,1/(8*s));let semiMode=true;
+const amp=(k,s,d=DF)=>{if(!isFinite(s))return k===0?1:0;const x=TAU*s*k*d;return Math.exp(-x*x/2)};
+const envP=(t,s)=>{if(!isFinite(s))return 1;let a=0,b=0;for(let n=-4;n<=4;n++){const u=n/DF;a+=Math.exp(-((t-u)**2)/(2*s*s));b+=Math.exp(-(u*u)/(2*s*s))}return a/b};
+function P(){const v=+$('sig').value;return{inf:v>=100,s:v>=100?Infinity:0.005*Math.pow(60,v/99),f0:+$('f0').value,m:+$('m').value}}
+function norm(s,d=DF){let t=0;for(let k=-K;k<=K;k++)t+=amp(k,s,d);return 1/t}
+function sumAt(t,p,c,d=DF){let v=0;for(let k=-p.m;k<=p.m;k++){const a=amp(k,p.s,d);if(a<1e-4)continue;v+=a*Math.cos(TAU*(p.f0+k*d)*t)}return v*c}
+function setup(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.font='11px system-ui,sans-serif';return[x,r.width,r.height]}
+function timeLabels(x,w,h){x.fillStyle=css('--mute');x.textAlign='left';x.fillText('−100 ms',4,h-3);x.textAlign='center';x.fillText('0',w/2,h-3);x.textAlign='right';x.fillText('+100 ms',w-4,h-3)}
+
+function drawT(p){
+  const[x,w,h]=setup($('ct')),c=norm(p.s),mid=(h-14)/2,sc=(h-14)/2/1.1;
+  x.strokeStyle=css('--line');x.lineWidth=1;x.beginPath();x.moveTo(0,mid);x.lineTo(w,mid);x.stroke();
+  const N=Math.floor(w*2),X=i=>i/N*w,T=i=>(i/N*2-1)*TW;
+  x.lineWidth=2;x.strokeStyle=css('--g');x.beginPath();
+  for(let i=0;i<=N;i++){const t=T(i),y=envP(t,p.s)*Math.cos(TAU*p.f0*t);i?x.lineTo(X(i),mid-y*sc):x.moveTo(X(i),mid-y*sc)}x.stroke();
+  x.lineWidth=1.5;x.strokeStyle=css('--b');x.beginPath();
+  for(let i=0;i<=N;i++){const y=sumAt(T(i),p,c);i?x.lineTo(X(i),mid-y*sc):x.moveTo(X(i),mid-y*sc)}x.stroke();
+  timeLabels(x,w,h);
+}
+
+function comps(p){const a=[];for(let k=-p.m;k<=p.m;k++)if(amp(k,p.s)>0.011)a.push(k);return a}
+
+function drawC(p){
+  const[x,w,h]=setup($('cc')),ks=comps(p),usable=h-16,n=p.inf?1:Math.min(2*K+1,Math.max(1,1+6/(TAU*p.s*DF))),pitch=usable/n,A=Math.min(70,Math.max(pitch*1.6,10));
+  const N=Math.floor(w*2),d=DF;
+  x.lineWidth=1;x.strokeStyle=css('--a');x.globalAlpha=n>20?.7:1;
+  ks.forEach(k=>{const a=amp(k,p.s),cy=usable/2+k*pitch;x.beginPath();
+    for(let i=0;i<=N;i++){const t=(i/N*2-1)*TW,y=a*Math.cos(TAU*(p.f0+k*d)*t);const px=i/N*w;i?x.lineTo(px,cy-y*A/2):x.moveTo(px,cy-y*A/2)}x.stroke()});
+  x.globalAlpha=1;x.strokeStyle=css('--mute');x.setLineDash([4,4]);x.beginPath();x.moveTo(w/2,0);x.lineTo(w/2,usable);x.stroke();x.setLineDash([]);
+  timeLabels(x,w,h);
+}
+
+function drawS(p){
+  const[x,w,h]=setup($('cs')),base=h-16,top=16,X=f=>semiMode?w/2+12*Math.log2(Math.max(f,1e-6)/p.f0)/(2*SR)*w:(f-(p.f0-R))/(2*R)*w,d=DF;
+  x.strokeStyle=css('--line');x.beginPath();x.moveTo(0,base);x.lineTo(w,base);x.stroke();
+  const bw=Math.max(2,Math.min(.6*Math.abs(X(p.f0+d)-X(p.f0)),8));
+  for(let k=-K;k<=K;k++){const a=amp(k,p.s);if(a<0.004||p.f0+k*d<=0.5)continue;const px=X(p.f0+k*d);
+    x.fillStyle=Math.abs(k)<=p.m?css('--a'):css('--g');x.fillRect(px-bw/2,base-a*(base-top),bw,a*(base-top))}
+  if(!p.inf){x.strokeStyle=css('--mute');x.lineWidth=1;x.beginPath();for(let i=0;i<=w;i++){const f=semiMode?p.f0*Math.pow(2,((i/w*2-1)*SR)/12):p.f0-R+i/w*2*R,y=Math.exp(-((TAU*p.s*(f-p.f0))**2)/2);i?x.lineTo(i,base-y*(base-top)):x.moveTo(i,base-y*(base-top))}x.stroke()}
+  x.setLineDash([5,4]);x.strokeStyle=css('--mute');x.fillStyle=css('--mute');x.textAlign='center';
+  [Math.pow(2,-1/12),Math.pow(2,1/12)].forEach((r,i)=>{const px=X(p.f0*r);x.beginPath();x.moveTo(px,top-4);x.lineTo(px,base);x.stroke();x.fillText(i?'Halbton höher':'Halbton tiefer',Math.min(Math.max(px,50),w-50),top-6)});
+  x.setLineDash([]);
+  if(semiMode){for(let s=-SR;s<=SR;s++){const px=w/2+s/(2*SR)*w;x.beginPath();x.moveTo(px,base);x.lineTo(px,base+4);x.stroke()}x.textAlign='left';x.fillText('−'+SR+' Halbtöne',4,h-3);x.textAlign='center';x.fillText(p.f0+' Hz',w/2,h-3);x.textAlign='right';x.fillText('+'+SR+' Halbtöne',w-4,h-3)}
+  else{x.textAlign='left';x.fillText((p.f0-R)+' Hz',4,h-3);x.textAlign='center';x.fillText(p.f0+' Hz',w/2,h-3);x.textAlign='right';x.fillText((p.f0+R)+' Hz',w-4,h-3)}
+}
+
+function update(){
+  const p=P(),ms=p.s*1000;
+  $('o_sig').textContent=p.inf?'unendlich':(ms<100?ms.toFixed(0):Math.round(ms))+' ms';
+  $('o_f0').textContent=p.f0+' Hz';$('o_m').textContent=(2*p.m+1);
+  drawT(p);drawC(p);drawS(p);
+}
+['sig','f0','m'].forEach(i=>$(i).addEventListener('input',update));
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{$('f0').value=b.dataset.f;update()}));
+addEventListener('resize',update);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',update);
+
+let ac;
+function playBuf(dur,fill){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const sr=ac.sampleRate,L=Math.floor(sr*dur),buf=ac.createBuffer(1,L,sr);
+    fill(buf.getChannelData(0),sr,L);
+    const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start();
+  }catch(e){console.error(e)}
+}
+$('play').addEventListener('click',()=>{
+  const p=P(),dur=p.inf?1:Math.min(2,Math.max(0.4,8*p.s)),da=dfA(p.s),c=norm(p.s,da);
+  playBuf(dur,(d,sr,L)=>{const f=Math.floor(sr*0.01);for(let i=0;i<L;i++){const e=Math.min(1,i/f,(L-i)/f);d[i]=0.35*e*sumAt(i/sr-dur/2,p,c,da)}});
+});
+
+/* Hörbeispiel: gleiche Melodie, gleich kurze Töne (Gauß-Hüllkurve, sigma 7 ms), nur andere Lage */
+const NOTES=[0,4,2,6,3,7,1,5],GAP=0.17,SEQ_S=0.007;
+function seq(base,gain){
+  playBuf(0.2+NOTES.length*GAP+0.1,(d,sr)=>{
+    NOTES.forEach((n,i)=>{
+      const fc=base*Math.pow(2,n/12),t0=0.1+i*GAP,a=Math.floor((t0-5*SEQ_S)*sr),b=Math.floor((t0+5*SEQ_S)*sr);
+      for(let j=a;j<=b;j++){const t=j/sr-t0;d[j]+=gain*Math.exp(-t*t/(2*SEQ_S*SEQ_S))*Math.cos(TAU*fc*t)}
+    });
+  });
+}
+$('exLow').addEventListener('click',()=>seq(110,0.9));
+$('exHigh').addEventListener('click',()=>seq(880,0.3));
+[['scHz',false],['scSt',true]].forEach(([id,v])=>$(id).addEventListener('click',()=>{semiMode=v;$('scHz').setAttribute('aria-pressed',!v);$('scSt').setAttribute('aria-pressed',v);update()}));
+$('themeBtn').addEventListener('click',()=>{const r=document.documentElement,toLight=r.dataset.theme!=='light';r.dataset.theme=toLight?'light':'dark';$('themeBtn').textContent=toLight?'Dark-Mode':'Light-Mode';update()});
+update();
+</script>
+</body>
+</html>
